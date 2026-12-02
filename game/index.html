@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DUSKLINE GP — Sunset Mountain-Pass Grand Prix</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #241640;
+    font-family: "Arial Black", Arial, Helvetica, sans-serif; color: #fff; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .hidden { display: none !important; }
+
+  /* --- HUD: kept to the edges, never over the road --- */
+  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+  .panel { background: rgba(16, 10, 32, 0.72); border: 2px solid rgba(255, 255, 255, 0.25);
+    border-radius: 12px; padding: 8px 14px; backdrop-filter: blur(2px); }
+  #pos-panel { position: absolute; top: 14px; left: 14px; text-align: center; min-width: 110px; }
+  #pos { font-size: 44px; line-height: 1; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.6); }
+  #pos-total { font-size: 15px; color: #ffb35c; }
+  #gap { font-size: 13px; color: #ddd; margin-top: 2px; font-family: Arial, sans-serif; font-weight: bold; }
+  #lap-panel { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); text-align: center; }
+  #lap { font-size: 30px; letter-spacing: 1px; }
+  #lights { display: flex; gap: 10px; justify-content: center; margin-top: 6px; min-height: 26px; }
+  .light { width: 26px; height: 26px; border-radius: 50%; background: #3a2b22; border: 2px solid #777; }
+  .light.on { background: #ff2d2d; box-shadow: 0 0 14px #ff2d2d; border-color: #ffb3b3; }
+  .light.go { background: #37d67a; box-shadow: 0 0 14px #37d67a; border-color: #c8ffdd; }
+  .go-text { font-size: 26px; color: #37d67a; text-shadow: 0 0 12px #37d67a; }
+  #time-panel { position: absolute; top: 14px; right: 14px; text-align: right; font-family: Arial, sans-serif; }
+  #time { font-size: 24px; font-weight: 900; }
+  .time-row { font-size: 13px; color: #ccc; font-weight: bold; }
+  .time-row span { color: #fff; }
+  #speed-panel { position: absolute; right: 14px; bottom: 14px; text-align: right; }
+  #speed { font-size: 64px; line-height: 0.95; text-shadow: 0 2px 10px rgba(0,0,0,.65); }
+  #speed-unit { font-size: 15px; color: #ffb35c; }
+  #boost-wrap { width: 210px; height: 14px; background: rgba(0,0,0,.55); border: 2px solid rgba(255,255,255,.35);
+    border-radius: 8px; margin-top: 6px; overflow: hidden; }
+  #boost-fill { height: 100%; width: 50%; background: linear-gradient(90deg, #ff6a00, #ffd34d); transition: width .12s linear; }
+  #boost-fill.full { background: linear-gradient(90deg, #ffd34d, #fff6c8); box-shadow: 0 0 10px #ffd34d; }
+  #boost-label { font-size: 12px; color: #ffd34d; margin-top: 3px; font-family: Arial, sans-serif; font-weight: bold; letter-spacing: 1px; }
+  #map-panel { position: absolute; left: 14px; bottom: 14px; padding: 6px; }
+  #minimap { display: block; width: 190px; height: 140px; }
+  #map-caption { font-size: 11px; color: #ccc; text-align: center; font-family: Arial, sans-serif; letter-spacing: 2px; margin-top: 2px; }
+  #message { position: absolute; top: 34%; left: 50%; transform: translate(-50%, -50%); text-align: center; }
+  .msg-main { font-size: 52px; color: #ffd34d; text-shadow: 0 3px 0 #7c2d12, 0 6px 18px rgba(0,0,0,.7); letter-spacing: 2px; }
+  .msg-sub { font-size: 20px; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.8); font-family: Arial, sans-serif; font-weight: bold; }
+
+  /* --- Overlays --- */
+  .overlay { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(180deg, rgba(20,8,40,.55), rgba(20,8,40,.82)); }
+  .overlay.backdrop { background: linear-gradient(180deg, rgba(20,8,40,.25), rgba(20,8,40,.55)); align-items: flex-start; padding-top: 7vh; }
+  /* Cover shot: the title floats at the top and the controls + button hide,
+     so the race behind it — track, cars, rivals — stays visible. */
+  .overlay.backdrop .controls, .overlay.backdrop #btn-start { display: none; }
+  .overlay.backdrop h1.title { font-size: 54px; }
+  .overlay.backdrop .subtitle { font-size: 16px; }
+  .card { text-align: center; max-width: 640px; padding: 28px 36px; }
+  .kicker { font-size: 15px; letter-spacing: 6px; color: #ffb35c; font-family: Arial, sans-serif; font-weight: bold; }
+  h1.title { font-size: 72px; margin: 6px 0 2px; line-height: 0.95; letter-spacing: 1px;
+    background: linear-gradient(90deg, #ffd34d, #ff6a00 55%, #ff3d68); -webkit-background-clip: text; background-clip: text; color: transparent;
+    text-shadow: 0 4px 24px rgba(255, 106, 0, .35); }
+  .subtitle { font-size: 19px; color: #eee; font-family: Arial, sans-serif; font-weight: bold; margin-bottom: 18px; }
+  .controls { display: grid; grid-template-columns: auto auto; gap: 4px 18px; text-align: left; font-family: Arial, sans-serif;
+    font-size: 15px; margin: 0 auto 20px; width: fit-content; }
+  .controls b { color: #ffd34d; }
+  button.big { pointer-events: auto; cursor: pointer; font-family: "Arial Black", Arial, sans-serif; font-size: 22px;
+    letter-spacing: 1px; color: #1a0b00; background: linear-gradient(90deg, #ffd34d, #ff6a00); border: none;
+    border-radius: 12px; padding: 14px 34px; box-shadow: 0 6px 24px rgba(255,106,0,.5); }
+  button.big:hover { filter: brightness(1.1); }
+  #best-time { margin-top: 16px; font-size: 14px; color: #ccc; font-family: Arial, sans-serif; letter-spacing: 2px; }
+  #result-pos { font-size: 84px; line-height: 1; color: #ffd34d; text-shadow: 0 4px 0 #7c2d12, 0 8px 24px rgba(0,0,0,.7); }
+  .result-line { font-size: 20px; font-family: Arial, sans-serif; font-weight: bold; margin: 4px 0; }
+  .result-line span { color: #ffd34d; }
+  table.standings { margin: 16px auto 20px; border-collapse: collapse; font-family: Arial, sans-serif; font-size: 16px; }
+  table.standings td { padding: 4px 18px; border-bottom: 1px solid rgba(255,255,255,.15); }
+  table.standings tr.you td { color: #ffd34d; font-weight: 900; }
+  #pause-screen .card { font-size: 40px; }
+  .hint { font-size: 14px; color: #ccc; font-family: Arial, sans-serif; margin-top: 14px; }
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="DUSKLINE GP: race three laps of a mountain pass at sunset against five rivals"></canvas>
+<p id="status" role="status" aria-live="polite"></p>
+
+<div id="hud" class="hidden">
+  <div id="pos-panel" class="panel"><div id="pos">6th</div><div id="pos-total">/ 6 CARS</div><div id="gap">LEADER</div></div>
+  <div id="lap-panel" class="panel"><div id="lap">LAP 1/3</div><div id="lights"></div></div>
+  <div id="time-panel" class="panel">
+    <div id="time">0:00.000</div>
+    <div class="time-row">BEST LAP <span id="bestlap">--:--.---</span></div>
+    <div class="time-row">LAST LAP <span id="lastlap">--:--.---</span></div>
+  </div>
+  <div id="speed-panel" class="panel"><span id="speed">0</span> <span id="speed-unit">km/h</span>
+    <div id="boost-wrap"><div id="boost-fill"></div></div>
+    <div id="boost-label">DRIFT TO CHARGE</div>
+  </div>
+  <div id="map-panel" class="panel"><canvas id="minimap" width="190" height="140"></canvas><div id="map-caption">DUSKLINE PASS</div></div>
+  <div id="message" class="hidden"></div>
+</div>
+
+<div id="title-screen" class="overlay">
+  <div class="card">
+    <div class="kicker">SUNSET MOUNTAIN-PASS GRAND PRIX</div>
+    <h1 class="title">DUSKLINE GP</h1>
+    <div class="subtitle">One pass. Six cars. Three laps. Drift the hairpin, draft the pack, own the dusk.</div>
+    <div class="controls">
+      <span><b>&uarr; / W</b> throttle</span><span><b>&darr; / S</b> brake &amp; reverse</span>
+      <span><b>&larr; &rarr; / A D</b> steer</span><span><b>SHIFT</b> boost (spend the meter)</span>
+      <span><b>SPACE</b> handbrake drift</span><span><b>P</b> pause &nbsp; <b>M</b> mute</span>
+    </div>
+    <button id="btn-start" class="big" type="button">START RACE</button>
+    <div id="best-time">NO RACE YET — BE THE FIRST</div>
+  </div>
+</div>
+
+<div id="results-screen" class="overlay hidden">
+  <div class="card">
+    <div class="kicker">RACE COMPLETE</div>
+    <div id="result-pos">1st</div>
+    <div class="result-line">TOTAL TIME <span id="result-time">--:--.---</span></div>
+    <div class="result-line">BEST LAP <span id="result-best">--:--.---</span></div>
+    <table class="standings"><tbody id="result-rows"></tbody></table>
+    <button id="btn-again" class="big" type="button">RACE AGAIN</button>
+    <div class="hint">Press R or Enter to race again</div>
+  </div>
+</div>
+
+<div id="pause-screen" class="overlay hidden">
+  <div class="card">PAUSED<div class="hint">Press P to resume &middot; R to restart</div></div>
+</div>
+
+<script src="./vendor/three.min.js"></script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
