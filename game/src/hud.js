@@ -157,6 +157,11 @@ export function createHud(track) {
   }
 
   function showResults(results) {
+    const kicker = $('result-kicker');
+    if (kicker) {
+      kicker.textContent = results.position === 1 ? 'RACE WINNER'
+        : results.position <= 3 ? 'PODIUM FINISH' : 'RACE COMPLETE';
+    }
     $('result-pos').textContent = ordinal(results.position);
     $('result-time').textContent = formatTime(results.totalMs);
     $('result-best').textContent = formatTime(results.bestLapMs);

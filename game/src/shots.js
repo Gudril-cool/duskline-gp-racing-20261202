@@ -63,6 +63,10 @@ export function stageShot(name, api) {
   } else if (name === 'finish') {
     api.reset();
     simulateUntil(api, (r) => r.player.finished, 420);
+    // Let the trailing pack cross the line too (they are ~1.5-2 s back),
+    // so the results screen shows the whole tight field with times,
+    // not "LAP 3" for every rival.
+    simulate(api, 4);
     api.showResults();
   } else {
     api.reset();

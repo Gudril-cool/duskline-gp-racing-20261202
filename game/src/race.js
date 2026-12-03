@@ -159,7 +159,7 @@ export function createRace(track, seed) {
         velMs: Math.round(c.vel.length() * 10) / 10,
         slipDeg: Math.round((c.slipAngle * 180) / Math.PI),
         d: Math.round(c.d * 10) / 10, drifting: c.drifting,
-        finished: c.finished, boost: Math.round(c.boost * 100),
+        finished: c.finished, finishMs: c.finishTimeMs, boost: Math.round(c.boost * 100),
       })),
     };
   }
